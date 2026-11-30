@@ -13,21 +13,10 @@
 ("출처를 알 수 없는 앱" 허용 필요).
 
 ## 강아지 그림 바꾸기
-지금 캐릭터는 `art/1.gif`~`art/5.gif` (왼쪽 푸들 = dog1, 오른쪽 빠삐용 = dog2) 에서 잘라낸 것입니다.
+캐릭터는 `art/sheet.webp` (투명 배경 캐릭터 시트)에서 잘라 만듭니다.
+시트 형식: 맨 위 큰 그림 아래로 동작마다 한 줄 — 걷기, 밥먹기, 공놀이, 꼬리흔들기,
+하품하기, 잠자기, 점프하기 순서 — 각 줄 왼쪽 4칸이 푸들(dog1), 오른쪽 4칸이 빠삐용(dog2).
 ```
-python3 tools/extract_gifs.py art
+python3 tools/extract_sheet.py
 ```
-어떤 GIF 프레임을 어느 동작에 쓸지는 `tools/extract_gifs.py` 의 `POODLE` / `PAPILLON` 표에서 정합니다.
-
-기본 캐릭터는 `tools/make_sprites.py` 가 부위(귀·머리·몸·다리·꼬리)를 조립해 동작별 프레임을 만듭니다.
-털 색은 파일 위쪽 `DOGS` 에서 바꾸고 `python3 tools/make_sprites.py` 를 실행하세요.
-
-사진을 그대로 픽셀화하려면:
-```
-python3 tools/pixelate.py 사진.jpg app/src/main/assets/dogs/dog1/base.png --height 44
-python3 tools/pixelate.py 사진2.jpg app/src/main/assets/dogs/dog2/base.png --height 44 --flip
-```
-- 스프라이트는 **오른쪽**을 보고 있어야 함 (왼쪽을 보면 `--flip`)
-- 배경이 단색인 옆모습 전신 사진이 가장 잘 됨
-- 동작별 직접 그린 프레임을 넣으려면 `dogs/dog1/walk_4.png` 처럼
-  `<동작>_<프레임수>.png` 가로 스트립을 추가 (동작 이름은 `PetAction.java` 참고)
+앱 동작과 시트 칸의 연결은 `tools/extract_sheet.py` 의 `ACTIONS` 표에서 정합니다.

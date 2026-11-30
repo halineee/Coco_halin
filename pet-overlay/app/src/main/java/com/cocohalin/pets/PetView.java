@@ -100,7 +100,7 @@ final class PetView extends View {
     /** Frames per second for drawn animation strips. */
     private static float fps(PetAction a) {
         switch (a) {
-            case RUN: return 12;
+            case RUN: return 7;
             case WALK: return 6;
             case BARK: return 4;
             case WAG:
@@ -108,7 +108,7 @@ final class PetView extends View {
             case PLAY_BALL: return 7;
             case EAT:
             case DRINK: return 4;
-            case SLEEP: return 1.2f;
+            case SLEEP: return 1f;
             case YAWN: return 2;
             default: return 1.5f;
         }
@@ -188,7 +188,7 @@ final class PetView extends View {
             float tt = t + phase;
 
             float dy = 0;
-            if (action == PetAction.PLAY_BALL) {
+            if (action == PetAction.PLAY_BALL && frames == null) {
                 dy = -Math.abs((float) Math.sin(tt * 5)) * 4 * px;
             }
 
@@ -207,6 +207,7 @@ final class PetView extends View {
                     }
                     break;
                 case PLAY_BALL: {
+                    if (frames != null) break; // the drawn frames include the ball
                     float p = (tt % 1.6f) / 1.6f;
                     float bx = w * 0.45f + (float) Math.sin(p * Math.PI) * w * 0.9f;
                     float by = -Math.abs((float) Math.sin(p * 2 * Math.PI)) * h * 0.7f
