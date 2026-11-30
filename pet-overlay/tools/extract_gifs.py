@@ -22,29 +22,28 @@ DOG_NAMES = ("dog1", "dog2")
 # action -> list of frames, played in order. A frame is (gif, index) or
 # (gif, index, op) where op is "breathe" (chest slightly lower), "left"/"right"
 # (shifted one pixel) or "up<N>" (lifted N pixels, for hops).
-# Frames where the source GIF crops the dog are left out.
-SIT, SIT_SMILE, SIT_BARK = (5, 0), (5, 1), (5, 2)
+# Frames where the source GIF crops the dog (left/right panel edge) are
+# rejected by check_edges(); only ALLOW_EDGE may touch an edge.
+SIT, SIT_SMILE = (5, 0), (5, 1)
+EAT = (2, 6)             # the only eating frame with both dogs fully in view
 POODLE = {
     "base":      [SIT],
-    "walk":      [(3, 0), (3, 5), (3, 4), (3, 5)],
-    "run":       [(3, 0), (3, 1, "up6"), (1, 2, "up8"), (3, 2, "up4")],
+    "walk":      [(3, 0), (3, 1), (3, 3), (3, 4)],
+    "run":       [(3, 1, "up4"), (3, 2, "up8"), (3, 3, "up4"), (3, 4)],
     "sit":       [SIT, SIT + ("breathe",)],
     "lie":       [(4, 0), (4, 0, "breathe")],
     "sleep":     [(4, 0), (4, 0, "breathe")],
-    "eat":       [(2, 0), (2, 1)],
-    "drink":     [(2, 0), (2, 1)],
-    "play_ball": [(3, 0), (3, 1, "up6"), (3, 2, "up8"), (3, 5)],
-    "bark":      [SIT, SIT_BARK],
+    "eat":       [EAT, EAT + ("breathe",)],
+    "drink":     [EAT, EAT + ("breathe",)],
+    "play_ball": [(3, 0), (3, 1, "up6"), (3, 2, "up8"), (3, 3)],
+    "bark":      [SIT, SIT_SMILE],
     "wag":       [SIT_SMILE, SIT_SMILE + ("breathe",)],
-    "yawn":      [SIT, SIT_BARK, SIT_BARK, SIT],
+    "yawn":      [SIT, SIT_SMILE, SIT_SMILE, SIT],
     "scratch":   [SIT + ("left",), SIT + ("right",)],
 }
 PAPILLON = dict(POODLE)
-PAPILLON.update({
-    "run":       [(3, 0), (3, 1, "up6"), (1, 2, "up8"), (3, 2, "up4")],
-    "eat":       [(2, 1), (2, 2)],
-    "drink":     [(2, 1), (2, 2)],
-})
+# Lying papillon's nose just touches the panel edge but nothing is cut off.
+ALLOW_EDGE = {("dog1", 4, 0), ("dog2", 4, 0)}
 ACTIONS = {"dog1": POODLE, "dog2": PAPILLON}
 
 
@@ -155,7 +154,10 @@ def cut_dog(panel):
     a = out.getchannel("A").filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(3))
     full = Image.composite(p, Image.new("RGBA", (w, h), (0, 0, 0, 0)), a)
     bbox = a.getbbox()
-    return full.crop(bbox) if bbox else full
+    cut = full.crop(bbox) if bbox else full
+    # Remember whether the dog runs into the panel edge (= cropped in the source).
+    cut.info["edge"] = "".join(n for n, hit in (("L", bbox[0] <= 1), ("R", bbox[2] >= w - 1), ("T", bbox[1] <= 1), ("B", bbox[3] >= h - 1)) if hit) if bbox else ""
+    return cut
 
 
 def apply_op(im, op):
@@ -184,6 +186,19 @@ def apply_op(im, op):
     raise ValueError(op)
 
 
+def check_edges(frames):
+    bad = []
+    for name in DOG_NAMES:
+        di = DOG_NAMES.index(name)
+        for act, seq in ACTIONS[name].items():
+            for f in seq:
+                edge = frames[f[0]][f[1]][di].info.get("edge", "")
+                if ("L" in edge or "R" in edge) and (name, f[0], f[1]) not in ALLOW_EDGE:
+                    bad.append(f"{name} {act}: gif {f[0]} frame {f[1]} touches edge {edge}")
+    if bad:
+        raise SystemExit("cropped source frames used:\n  " + "\n  ".join(sorted(set(bad))))
+
+
 def load_frames(gif_dir):
     cache = {}
     for n in sorted({f[0] for dog in ACTIONS.values() for v in dog.values() for f in v}):
@@ -210,6 +225,7 @@ def main():
     a = ap.parse_args()
 
     frames = load_frames(a.gif_dir)
+    check_edges(frames)
     previews = []
     for name in DOG_NAMES:
         di = DOG_NAMES.index(name)
