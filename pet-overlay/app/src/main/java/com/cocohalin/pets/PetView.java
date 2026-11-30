@@ -200,39 +200,54 @@ final class PetView extends View {
             dst.set(-w / 2, -h, w / 2, 0);
             c.drawBitmap(frame, src, dst, spritePaint);
 
+            // Drawn part of this frame, in the same local coordinates.
+            Rect b = sprites.boundsOf(frame);
+            float top = -h + b.top * sc;           // top of the dog (negative = up)
+            float left = -w / 2 + b.left * sc;
+            float right = -w / 2 + b.right * sc;
+            float bodyW = right - left;
+            float gap = 2 * px;
+
             switch (action) {
                 case DRINK:
                     if (((int) (tt * 3)) % 2 == 0) {
-                        PixelProps.draw(c, propPaint, PixelProps.DROP, w * 0.38f, -h * 0.25f, px);
+                        PixelProps.draw(c, propPaint, PixelProps.DROP,
+                                right - bodyW * 0.2f, top + (0 - top) * 0.6f, px);
                     }
                     break;
                 case PLAY_BALL: {
                     if (frames != null) break; // the drawn frames include the ball
                     float p = (tt % 1.6f) / 1.6f;
-                    float bx = w * 0.45f + (float) Math.sin(p * Math.PI) * w * 0.9f;
-                    float by = -Math.abs((float) Math.sin(p * 2 * Math.PI)) * h * 0.7f
+                    float bx = right + (float) Math.sin(p * Math.PI) * bodyW * 0.9f;
+                    float by = -Math.abs((float) Math.sin(p * 2 * Math.PI)) * -top * 0.7f
                             - PixelProps.height(PixelProps.BALL) * px;
                     PixelProps.draw(c, propPaint, PixelProps.BALL, bx, by - dy, px);
                     break;
                 }
                 case WAG: {
-                    float rise = (t * 14 * dp) % (h * 0.6f);
+                    // A heart floats up a little from just above the head, then repeats.
+                    float rise = (t * 10 * dp) % (10 * dp);
+                    float hh = PixelProps.height(PixelProps.HEART) * px;
                     PixelProps.draw(c, propPaint, PixelProps.HEART,
-                            w * 0.2f, -h - rise - 2 * px, px);
+                            left + bodyW * 0.55f, top - gap - hh - rise, px);
                     break;
                 }
                 case SLEEP: {
+                    // Small Zzz drifting up from just above the sleeping dog.
                     for (int i = 0; i < 3; i++) {
                         float k = ((tt * 0.4f) + i / 3f) % 1f;
-                        float zs = Math.max(1, px * (0.6f + 0.6f * k));
+                        float zs = Math.max(1, px * (0.5f + 0.4f * k));
+                        float zh = PixelProps.height(PixelProps.Z) * zs;
                         PixelProps.draw(c, propPaint, PixelProps.Z,
-                                -w * 0.2f + k * w * 0.3f, -h * 0.9f - k * h * 0.6f, zs);
+                                left + bodyW * (0.3f + 0.25f * k),
+                                top - zh - k * 12 * dp, zs);
                     }
                     break;
                 }
                 case SCRATCH: {
-                    float sxp = ((int) (tt * 8)) % 2 == 0 ? w * 0.25f : -w * 0.2f;
-                    PixelProps.draw(c, propPaint, PixelProps.SPARK, sxp, -h - 2 * px, px);
+                    float sxp = ((int) (tt * 8)) % 2 == 0 ? right - bodyW * 0.25f : left + bodyW * 0.2f;
+                    PixelProps.draw(c, propPaint, PixelProps.SPARK, sxp,
+                            top - gap - PixelProps.height(PixelProps.SPARK) * px, px);
                     break;
                 }
                 default:
@@ -245,8 +260,8 @@ final class PetView extends View {
             if (action == PetAction.BARK && ((int) (t * 2)) % 2 == 1) say = "멍!";
             if (say != null) {
                 // Drawn unmirrored so the text reads correctly.
-                float bx = x + facing * w * 0.35f;
-                float by = ground - h - 12 * dp;
+                float bx = x + facing * (-w / 2 + b.right * sc - 6 * dp);
+                float by = ground - h + b.top * sc - 12 * dp;
                 float bw = textPaint.measureText(say) + 14 * dp, bh = 18 * dp;
                 dst.set(bx - bw / 2, by - bh / 2, bx + bw / 2, by + bh / 2);
                 c.drawRoundRect(dst, 8 * dp, 8 * dp, bubblePaint);
