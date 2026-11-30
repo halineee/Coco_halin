@@ -9,7 +9,7 @@ enum PetAction {
     EAT(5, 8, 2),
     DRINK(3, 6, 1),
     PLAY_BALL(5, 9, 2),
-    CARRY_BREAD(5, 9, 2),
+    BARK(2, 4, 1),
     WAG(3, 5, 2),
     YAWN(2, 3, 1),
     SLEEP(12, 25, 2),
@@ -27,6 +27,6 @@ enum PetAction {
     }
 
     boolean moves() {
-        return this == WALK || this == RUN || this == CARRY_BREAD;
+        return this == WALK || this == RUN;
     }
 }

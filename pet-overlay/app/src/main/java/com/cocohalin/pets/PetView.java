@@ -101,8 +101,8 @@ final class PetView extends View {
     private static float fps(PetAction a) {
         switch (a) {
             case RUN: return 12;
-            case WALK:
-            case CARRY_BREAD: return 8;
+            case WALK: return 6;
+            case BARK: return 4;
             case WAG:
             case SCRATCH:
             case PLAY_BALL: return 7;
@@ -175,149 +175,81 @@ final class PetView extends View {
         }
 
         void draw(Canvas c, float ground) {
-            Bitmap base = sprites.base;
-            int s = Math.max(1, Math.round(dogHeightDp * dp / base.getHeight()));
-            float w = base.getWidth() * s;
-            float h = base.getHeight() * s;
+            Bitmap[] frames = sprites.framesFor(action);
+            Bitmap frame = frames != null
+                    ? frames[(int) (t * fps(action)) % frames.length]
+                    : sprites.base;
+            // Size is set by the sitting pose (base.png); every frame uses the same scale.
+            float sc = dogHeightDp * dp / sprites.base.getHeight();
+            spritePaint.setFilterBitmap(Math.abs(sc - Math.round(sc)) > 0.05f);
+            float w = frame.getWidth() * sc;
+            float h = frame.getHeight() * sc;
+            float px = Math.max(1, Math.round(dogHeightDp * dp / 26f)); // prop pixel size
             float tt = t + phase;
 
-            // Fallback motion: scale / rotate / offset around the feet.
-            float sx = 1, sy = 1, rot = 0, dy = 0, dx = 0;
-            switch (action) {
-                case WALK:
-                case CARRY_BREAD:
-                    dy = -Math.abs((float) Math.sin(tt * 9)) * s * 1.5f;
-                    rot = (float) Math.sin(tt * 9) * 2f;
-                    break;
-                case RUN:
-                    dy = -Math.abs((float) Math.sin(tt * 14)) * s * 4f;
-                    sx = 1.05f; sy = 0.95f;
-                    rot = -4;
-                    break;
-                case SIT:
-                    sy = 0.88f; sx = 0.96f;
-                    break;
-                case LIE:
-                    sy = 0.62f; sx = 1.12f;
-                    break;
-                case SLEEP: {
-                    float breath = (float) Math.sin(tt * 2.2f) * 0.02f;
-                    sy = 0.6f + breath; sx = 1.12f;
-                    break;
-                }
-                case EAT:
-                case DRINK: {
-                    float speed = action == PetAction.EAT ? 6 : 10;
-                    rot = 6 + (float) Math.max(0, Math.sin(tt * speed)) * 6;
-                    sy = 0.92f;
-                    break;
-                }
-                case PLAY_BALL:
-                    dy = -Math.abs((float) Math.sin(tt * 4)) * s * 5f;
-                    rot = (float) Math.sin(tt * 4) * -5;
-                    break;
-                case WAG:
-                    rot = (float) Math.sin(tt * 22) * 3f;
-                    break;
-                case YAWN: {
-                    float k = (float) Math.sin(Math.min(1f, t / duration) * Math.PI);
-                    sy = 1 + 0.1f * k; sx = 1 - 0.04f * k;
-                    rot = -6 * k;
-                    break;
-                }
-                case SCRATCH:
-                    sy = 0.88f;
-                    dx = (float) Math.sin(tt * 40) * s;
-                    rot = (float) Math.sin(tt * 40) * 2;
-                    break;
-            }
-
-            Bitmap[] frames = sprites.framesFor(action);
-            Bitmap frame = base;
-            if (frames != null) {
-                frame = frames[(int) (t * fps(action)) % frames.length];
-                // Drawn frames carry their own motion (legs, bob, tail).
-                sx = sy = 1; rot = 0; dx = 0; dy = 0;
-                w = frame.getWidth() * s;
-                h = frame.getHeight() * s;
+            float dy = 0;
+            if (action == PetAction.PLAY_BALL) {
+                dy = -Math.abs((float) Math.sin(tt * 5)) * 4 * px;
             }
 
             c.save();
-            c.translate(x + dx, ground + dy);
+            c.translate(x, ground + dy);
             c.scale(facing, 1); // sprites face right; mirror for left
-            // From here on: origin at the feet, +x is "in front of the dog".
-
-            c.save();
-            c.rotate(rot);
-            c.scale(sx, sy);
+            // Origin at the feet, +x is "in front of the dog".
             src.set(0, 0, frame.getWidth(), frame.getHeight());
             dst.set(-w / 2, -h, w / 2, 0);
             c.drawBitmap(frame, src, dst, spritePaint);
-            float mouthX = w * 0.40f, mouthY = -h * 0.55f * sy;
-            if (action == PetAction.CARRY_BREAD && frames == null) {
-                PixelProps.draw(c, propPaint, PixelProps.BREAD,
-                        mouthX - 2 * s, mouthY - 2 * s, s);
-            }
-            c.restore();
 
-            // Where props go in front of the dog. Drawn frames have the head on
-            // the right of a wider canvas, so the bowl sits under the muzzle.
-            float frontX = frames != null ? w * 0.18f : w / 2 + 1 * s;
             switch (action) {
-                case EAT:
-                    PixelProps.draw(c, propPaint, PixelProps.FOOD_BOWL,
-                            frontX - 3 * s, -PixelProps.height(PixelProps.FOOD_BOWL) * s, s);
-                    break;
                 case DRINK:
-                    PixelProps.draw(c, propPaint, PixelProps.WATER_BOWL,
-                            frontX - 3 * s, -PixelProps.height(PixelProps.WATER_BOWL) * s, s);
                     if (((int) (tt * 3)) % 2 == 0) {
-                        PixelProps.draw(c, propPaint, PixelProps.DROP, frontX, -7 * s, s);
+                        PixelProps.draw(c, propPaint, PixelProps.DROP, w * 0.38f, -h * 0.25f, px);
                     }
                     break;
                 case PLAY_BALL: {
                     float p = (tt % 1.6f) / 1.6f;
-                    float bx = frontX + (float) Math.sin(p * Math.PI) * w * 1.1f;
+                    float bx = w * 0.45f + (float) Math.sin(p * Math.PI) * w * 0.9f;
                     float by = -Math.abs((float) Math.sin(p * 2 * Math.PI)) * h * 0.7f
-                            - PixelProps.height(PixelProps.BALL) * s;
-                    PixelProps.draw(c, propPaint, PixelProps.BALL, bx, by + dy * -1, s);
+                            - PixelProps.height(PixelProps.BALL) * px;
+                    PixelProps.draw(c, propPaint, PixelProps.BALL, bx, by - dy, px);
                     break;
                 }
                 case WAG: {
-                    float rise = (t * 12 * dp) % (h * 0.8f);
-                    PixelProps.draw(c, propPaint, PixelProps.HEART, w * 0.12f, -h - rise / 2 - 4 * s, s);
+                    float rise = (t * 14 * dp) % (h * 0.6f);
+                    PixelProps.draw(c, propPaint, PixelProps.HEART,
+                            w * 0.2f, -h - rise - 2 * px, px);
                     break;
                 }
                 case SLEEP: {
                     for (int i = 0; i < 3; i++) {
-                        float k = ((tt * 0.5f) + i / 3f) % 1f;
-                        float zs = Math.max(1, s * (0.6f + k));
-                        float zx = w * 0.25f + k * w * 0.4f;
-                        float zy = -h * 0.6f - k * h * 0.8f;
-                        PixelProps.draw(c, propPaint, PixelProps.Z, zx, zy, zs);
+                        float k = ((tt * 0.4f) + i / 3f) % 1f;
+                        float zs = Math.max(1, px * (0.6f + 0.6f * k));
+                        PixelProps.draw(c, propPaint, PixelProps.Z,
+                                -w * 0.2f + k * w * 0.3f, -h * 0.9f - k * h * 0.6f, zs);
                     }
                     break;
                 }
-                case SCRATCH:
-                    if (((int) (tt * 8)) % 2 == 0) {
-                        PixelProps.draw(c, propPaint, PixelProps.SPARK, w * 0.3f, -h * 1.05f, s);
-                    } else {
-                        PixelProps.draw(c, propPaint, PixelProps.SPARK, w * 0.1f, -h * 1.15f, s);
-                    }
+                case SCRATCH: {
+                    float sxp = ((int) (tt * 8)) % 2 == 0 ? w * 0.25f : -w * 0.2f;
+                    PixelProps.draw(c, propPaint, PixelProps.SPARK, sxp, -h - 2 * px, px);
                     break;
+                }
                 default:
                     break;
             }
             c.restore();
 
-            if (action == PetAction.YAWN && t > duration * 0.25f) {
-                // Bubble is drawn unmirrored so the text reads correctly.
-                float bx = x + facing * w * 0.45f;
-                float by = ground - h - 14 * dp;
-                float bw = 40 * dp, bh = 18 * dp;
+            String say = null;
+            if (action == PetAction.YAWN && t > duration * 0.25f) say = "하암~";
+            if (action == PetAction.BARK && ((int) (t * 2)) % 2 == 1) say = "멍!";
+            if (say != null) {
+                // Drawn unmirrored so the text reads correctly.
+                float bx = x + facing * w * 0.35f;
+                float by = ground - h - 12 * dp;
+                float bw = textPaint.measureText(say) + 14 * dp, bh = 18 * dp;
                 dst.set(bx - bw / 2, by - bh / 2, bx + bw / 2, by + bh / 2);
                 c.drawRoundRect(dst, 8 * dp, 8 * dp, bubblePaint);
-                c.drawText("하암~", bx, by + 4 * dp, textPaint);
+                c.drawText(say, bx, by + 4 * dp, textPaint);
             }
         }
     }
