@@ -27,6 +27,6 @@ enum PetAction {
     }
 
     boolean moves() {
-        return this == WALK || this == RUN;
+        return this == WALK || this == RUN || this == PLAY_BALL;
     }
 }

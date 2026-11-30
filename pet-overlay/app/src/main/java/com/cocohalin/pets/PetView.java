@@ -163,7 +163,8 @@ final class PetView extends View {
             t += dt;
             if (t >= duration) pick();
             if (action.moves()) {
-                float speed = (action == PetAction.RUN ? 120 : 45) * dp;
+                float speed = (action == PetAction.RUN ? 120
+                        : action == PetAction.PLAY_BALL ? 85 : 45) * dp;
                 float diff = targetX - x;
                 if (Math.abs(diff) < 2 * dp) {
                     pickTarget();
