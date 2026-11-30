@@ -13,6 +13,10 @@
 ("출처를 알 수 없는 앱" 허용 필요).
 
 ## 강아지 그림 바꾸기
+기본 캐릭터는 `tools/make_sprites.py` 가 부위(귀·머리·몸·다리·꼬리)를 조립해 동작별 프레임을 만듭니다.
+털 색은 파일 위쪽 `DOGS` 에서 바꾸고 `python3 tools/make_sprites.py` 를 실행하세요.
+
+사진을 그대로 픽셀화하려면:
 ```
 python3 tools/pixelate.py 사진.jpg app/src/main/assets/dogs/dog1/base.png --height 44
 python3 tools/pixelate.py 사진2.jpg app/src/main/assets/dogs/dog2/base.png --height 44 --flip

@@ -97,6 +97,23 @@ final class PetView extends View {
         }
     }
 
+    /** Frames per second for drawn animation strips. */
+    private static float fps(PetAction a) {
+        switch (a) {
+            case RUN: return 12;
+            case WALK:
+            case CARRY_BREAD: return 8;
+            case WAG:
+            case SCRATCH:
+            case PLAY_BALL: return 7;
+            case EAT:
+            case DRINK: return 4;
+            case SLEEP: return 1.2f;
+            case YAWN: return 2;
+            default: return 1.5f;
+        }
+    }
+
     private PetAction randomAction(PetAction previous) {
         int total = 0;
         for (PetAction a : PetAction.values()) if (a != previous) total += a.weight;
@@ -218,9 +235,9 @@ final class PetView extends View {
             Bitmap[] frames = sprites.framesFor(action);
             Bitmap frame = base;
             if (frames != null) {
-                frame = frames[(int) (t * 8) % frames.length];
-                // Hand-drawn frames carry their own motion; keep only the hop.
-                sx = sy = 1; rot = 0; dx = 0;
+                frame = frames[(int) (t * fps(action)) % frames.length];
+                // Drawn frames carry their own motion (legs, bob, tail).
+                sx = sy = 1; rot = 0; dx = 0; dy = 0;
                 w = frame.getWidth() * s;
                 h = frame.getHeight() * s;
             }
@@ -237,13 +254,15 @@ final class PetView extends View {
             dst.set(-w / 2, -h, w / 2, 0);
             c.drawBitmap(frame, src, dst, spritePaint);
             float mouthX = w * 0.40f, mouthY = -h * 0.55f * sy;
-            if (action == PetAction.CARRY_BREAD) {
+            if (action == PetAction.CARRY_BREAD && frames == null) {
                 PixelProps.draw(c, propPaint, PixelProps.BREAD,
                         mouthX - 2 * s, mouthY - 2 * s, s);
             }
             c.restore();
 
-            float frontX = w / 2 + 1 * s;
+            // Where props go in front of the dog. Drawn frames have the head on
+            // the right of a wider canvas, so the bowl sits under the muzzle.
+            float frontX = frames != null ? w * 0.18f : w / 2 + 1 * s;
             switch (action) {
                 case EAT:
                     PixelProps.draw(c, propPaint, PixelProps.FOOD_BOWL,
@@ -266,7 +285,7 @@ final class PetView extends View {
                 }
                 case WAG: {
                     float rise = (t * 12 * dp) % (h * 0.8f);
-                    PixelProps.draw(c, propPaint, PixelProps.HEART, 0, -h - rise / 2 - 4 * s, s);
+                    PixelProps.draw(c, propPaint, PixelProps.HEART, w * 0.12f, -h - rise / 2 - 4 * s, s);
                     break;
                 }
                 case SLEEP: {
